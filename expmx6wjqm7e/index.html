@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>현대병원 정형외과 입원안내 영상</title>
+<style>
+  :root {
+    --bg: #0b121c;
+    --surface: #131d2b;
+    --surface-2: #1b283a;
+    --border: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-title {
+    font-family: 'Jua', 'Pretendard', sans-serif;
+    font-size: 18px;
+    color: #fff;
+  }
+  .brand-badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.16);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 9px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--accent-strong);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.35);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    overflow: hidden;
+  }
+
+  /* 16:9 캔버스가 화면 안에 꽉 차게 들어감 */
+  .canvas-16x9 {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    background: #fffaf2;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  @media (min-aspect-ratio: 16/9) {
+    .canvas-16x9 {
+      width: auto;
+      height: 100%;
+    }
+  }
+
+  .bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    transition: opacity .25s ease;
+  }
+  .ill-box {
+    position: absolute;
+    overflow: hidden;
+    border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  }
+  .ill-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  .ill-img.playing {
+    animation: kenburns 16s ease-in-out infinite alternate;
+  }
+  @keyframes kenburns {
+    0%   { transform: scale(1.00) translate(0%, 0%); }
+    50%  { transform: scale(1.06) translate(-1.2%, -0.8%); }
+    100% { transform: scale(1.03) translate(1.0%, 0.6%); }
+  }
+
+  .center-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(5, 10, 18, 0.42);
+    cursor: pointer;
+    z-index: 6;
+    transition: opacity .2s ease;
+  }
+  .center-play.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .play-circle {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: rgba(14, 165, 233, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    border: 3px solid rgba(255,255,255,0.9);
+  }
+  .play-circle svg {
+    width: 38px;
+    height: 38px;
+    fill: #fff;
+    margin-left: 4px;
+  }
+  .center-label {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0,0,0,0.68);
+    padding: 8px 18px;
+    border-radius: 999px;
+    text-align: center;
+  }
+
+  .floating-header {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .floating-title {
+    background: rgba(11, 18, 28, 0.78);
+    backdrop-filter: blur(6px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .floating-rotate-btn {
+    pointer-events: auto;
+    background: rgba(14, 165, 233, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 16px calc(14px + var(--safe-bottom));
+    background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.68) 70%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+    transition: opacity .25s ease;
+  }
+  .controls.fade,
+  .floating-header.fade {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .seek-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .time-txt {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    min-width: 44px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-txt.right { text-align: right; }
+  input[type="range"].seek {
+    flex: 1;
+    height: 8px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(30, 41, 59, 0.88);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn.primary {
+    background: var(--accent-strong);
+    border-color: var(--accent);
+    padding: 10px 18px;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+
+  .admin-note {
+    padding: 10px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  body.qr-mode .topbar,
+  body.qr-mode .admin-note {
+    display: none;
+  }
+
+  /* 가로 강제 회전 풀스크린 (세로 폰에서 자동 적용) */
+  .stage.force-landscape {
+    position: fixed !important;
+    top: 50%;
+    left: 50%;
+    width: 100dvh !important;
+    height: 100vw !important;
+    transform: translate(-50%, -50%) rotate(90deg);
+    z-index: 9999;
+    background: #000;
+  }
+  .stage.force-landscape .canvas-16x9 {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .stage.force-landscape .controls {
+    padding-bottom: 14px;
+  }
+
+  @media (orientation: landscape) {
+    .topbar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+    }
+    .tabs {
+      width: auto;
+      min-width: 360px;
+    }
+    .tab-btn {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+    .admin-note { display: none; }
+  }
+</style>
+<script>
+(function () {
+  var ACCESS_KEY = 'bkfoc7r710';
+  var ok = false;
+  try {
+    ok = (new URLSearchParams(window.location.search).get('k') === ACCESS_KEY);
+  } catch (e) { ok = false; }
+  window.__GUIDE_OK = ok;
+  if (!ok) {
+    document.documentElement.setAttribute('data-lock', '1');
+  }
+})();
+</script>
+<style>
+  html[data-lock] .app { display: none !important; }
+  .lock-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    background: #0b121c;
+    color: #e2e8f0;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding: 24px;
+    z-index: 99999;
+  }
+  html[data-lock] .lock-screen { display: flex; }
+</style>
+</head>
+<body oncontextmenu="return false;">
+<div class="lock-screen">QR코드를 통해 다시 접속해 주세요.</div>
+<div class="app">
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="brand-title">🏥 현대병원 정형외과 입원안내</div>
+      <span class="brand-badge">영상 4종 관리</span>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-key="ko">한국어 전체</button>
+      <button class="tab-btn" data-key="nosurgery">비수술</button>
+      <button class="tab-btn" data-key="en">English</button>
+      <button class="tab-btn" data-key="mn">Монгол</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="floating-header" id="floatingHeader">
+      <div class="floating-title" id="floatingTitle">한국어 전체 안내</div>
+      <button class="floating-rotate-btn" id="rotateBtn" type="button">📺 가로 크게 보기</button>
+    </div>
+
+    <div class="canvas-16x9" id="canvasBox">
+      <img class="bg-img" id="bgImg" draggable="false" alt="">
+      <div class="ill-box" id="illBox">
+        <img class="ill-img" id="illImg" draggable="false" alt="">
+      </div>
+    </div>
+
+    <div class="center-play" id="centerPlay">
+      <div class="play-circle">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="center-label" id="centerLabel">화면을 눌러 안내 영상을 시청하세요</div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="seek-row">
+        <span class="time-txt" id="curTime">0:00</span>
+        <input class="seek" id="seekBar" type="range" min="0" max="100" value="0" step="0.1">
+        <span class="time-txt right" id="durTime">0:00</span>
+      </div>
+      <div class="btn-row">
+        <div class="btn-group">
+          <button class="ctrl-btn primary" id="playPauseBtn" type="button">▶ 재생</button>
+          <button class="ctrl-btn" id="prevSceneBtn" type="button">◀ 이전</button>
+          <button class="ctrl-btn" id="nextSceneBtn" type="button">다음 ▶</button>
+        </div>
+        <div class="btn-group">
+          <button class="ctrl-btn" id="speedBtn" type="button">1.0x</button>
+          <button class="ctrl-btn" id="muteBtn" type="button">🔊 소리</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<audio id="audio" preload="auto"></audio>
+
+<script>
+(function() {
+  if (!window.__GUIDE_OK) { return; }
+  var ACCESS_KEY = 'bkfoc7r710';
+  function box(x, y, w, h) {
+    return {
+      left: (x / 1920 * 100).toFixed(2) + '%',
+      top: (y / 1080 * 100).toFixed(2) + '%',
+      width: (w / 1920 * 100).toFixed(2) + '%',
+      height: (h / 1080 * 100).toFixed(2) + '%'
+    };
+  }
+  var B_DEF = box(82, 277, 656, 525);
+  var B_S2  = box(164, 212, 492, 656);
+  var B_SQ  = box(82, 212, 656, 656);
+
+  var SETS = {
+    ko: {
+      title: '정형외과 입원 & 수술 안내 (한국어)',
+      prompt: '화면을 눌러 안내 영상을 시청하세요',
+      scenes: [
+        { bg:'ko_bg_1.png', ill:'ill_1.jpg', box:B_DEF, mp3:'ko_1.mp3', dur:25.43 },
+        { bg:'ko_bg_2.png', ill:'ill_2.jpg', box:B_S2,  mp3:'ko_2.mp3', dur:18.14 },
+        { bg:'ko_bg_3.png', ill:'ill_3.jpg', box:B_DEF, mp3:'ko_3.mp3', dur:8.08  },
+        { bg:'ko_bg_4.png', ill:'ill_4.jpg', box:B_DEF, mp3:'ko_4.mp3', dur:23.26 },
+        { bg:'ko_bg_5.png', ill:'ill_5.jpg', box:B_DEF, mp3:'ko_5.mp3', dur:19.42 },
+        { bg:'ko_bg_6.png', ill:'ill_6.jpg', box:B_DEF, mp3:'ko_6.mp3', dur:22.88 },
+        { bg:'ko_bg_7.png', ill:'ill_7.jpg', box:B_DEF, mp3:'ko_7.mp3', dur:23.14 },
+        { bg:'ko_bg_8.png', ill:'ill_8.jpg', box:B_SQ,  mp3:'ko_8.mp3', dur:35.66 }
+      ]
+    },
+    nosurgery: {
+      title: '정형외과 입원 안내 · 비수술 (한국어)',
+      prompt: '화면을 눌러 안내 영상을 시청하세요',
+      scenes: [
+        { bg:'ns_bg_1.png', ill:'ill_1.jpg',    box:B_DEF, mp3:'ns_1.mp3', dur:27.23 },
+        { bg:'ns_bg_2.png', ill:'ill_2.jpg',    box:B_S2,  mp3:'ko_2.mp3', dur:18.14 },
+        { bg:'ns_bg_3.png', ill:'ill_3.jpg',    box:B_DEF, mp3:'ns_3.mp3', dur:5.10  },
+        { bg:'ns_bg_4.png', ill:'ns_ill_4.jpg', box:B_SQ,  mp3:'ns_4.mp3', dur:6.06  },
+        { bg:'ns_bg_5.png', ill:'ill_5.jpg',    box:B_DEF, mp3:'ko_5.mp3', dur:19.42 },
+        { bg:'ns_bg_6.png', ill:'ill_6.jpg',    box:B_DEF, mp3:'ko_6.mp3', dur:22.88 },
+        { bg:'ns_bg_7.png', ill:'ill_7.jpg',    box:B_DEF, mp3:'ns_7.mp3', dur:23.13 },
+        { bg:'ns_bg_8.png', ill:'ill_8.jpg',    box:B_SQ,  mp3:'ko_8.mp3', dur:35.66 }
+      ]
+    },
+    en: {
+      title: 'Orthopedic Admission Guide (English)',
+      prompt: 'Tap to play the admission guide video',
+      scenes: [
+        { bg:'en_bg_1.png', ill:'ill_1.jpg', box:B_DEF, mp3:'en_1.mp3', dur:29.87 },
+        { bg:'en_bg_2.png', ill:'ill_2.jpg', box:B_S2,  mp3:'en_2.mp3', dur:21.11 },
+        { bg:'en_bg_3.png', ill:'ill_3.jpg', box:B_DEF, mp3:'en_3.mp3', dur:6.51  },
+        { bg:'en_bg_4.png', ill:'ill_4.jpg', box:B_DEF, mp3:'en_4.mp3', dur:24.32 },
+        { bg:'en_bg_5.png', ill:'ill_5.jpg', box:B_DEF, mp3:'en_5.mp3', dur:19.34 },
+        { bg:'en_bg_6.png', ill:'ill_6.jpg', box:B_DEF, mp3:'en_6.mp3', dur:22.53 },
+        { bg:'en_bg_7.png', ill:'ill_7.jpg', box:B_DEF, mp3:'en_7.mp3', dur:22.81 },
+        { bg:'en_bg_8.png', ill:'ill_8.jpg', box:B_SQ,  mp3:'en_8.mp3', dur:40.48 }
+      ]
+    },
+    mn: {
+      title: 'Хэвтэн эмчлүүлэх заавар (Монгол)',
+      prompt: 'Дэлгэц дээр дарж зааварчилгааг үзнэ үү',
+      scenes: [
+        { bg:'mn_bg_1.png', ill:'ill_1.jpg', box:B_DEF, mp3:'mn_1.mp3', dur:30.62 },
+        { bg:'mn_bg_2.png', ill:'ill_2.jpg', box:B_S2,  mp3:'mn_2.mp3', dur:22.53 },
+        { bg:'mn_bg_3.png', ill:'ill_3.jpg', box:B_DEF, mp3:'mn_3.mp3', dur:6.98  },
+        { bg:'mn_bg_4.png', ill:'ill_4.jpg', box:B_DEF, mp3:'mn_4.mp3', dur:22.14 },
+        { bg:'mn_bg_5.png', ill:'ill_5.jpg', box:B_DEF, mp3:'mn_5.mp3', dur:19.74 },
+        { bg:'mn_bg_6.png', ill:'ill_6.jpg', box:B_DEF, mp3:'mn_6.mp3', dur:23.94 },
+        { bg:'mn_bg_7.png', ill:'ill_7.jpg', box:B_DEF, mp3:'mn_7.mp3', dur:29.52 },
+        { bg:'mn_bg_8.png', ill:'ill_8.jpg', box:B_SQ,  mp3:'mn_8.mp3', dur:36.97 }
+      ]
+    }
+  };
+
+  var params = new URLSearchParams(window.location.search);
+  var qv = params.get('v');
+  var isQr = !!(qv && SETS[qv]);
+  var currentKey = isQr ? qv : 'ko';
+  if (isQr) document.body.classList.add('qr-mode');
+
+  var stage = document.getElementById('stage');
+  var bgImg = document.getElementById('bgImg');
+  var illBox = document.getElementById('illBox');
+  var illImg = document.getElementById('illImg');
+  var audio = document.getElementById('audio');
+  var centerPlay = document.getElementById('centerPlay');
+  var centerLabel = document.getElementById('centerLabel');
+  var floatingTitle = document.getElementById('floatingTitle');
+  var floatingHeader = document.getElementById('floatingHeader');
+  var controls = document.getElementById('controls');
+  var playPauseBtn = document.getElementById('playPauseBtn');
+  var prevSceneBtn = document.getElementById('prevSceneBtn');
+  var nextSceneBtn = document.getElementById('nextSceneBtn');
+  var speedBtn = document.getElementById('speedBtn');
+  var muteBtn = document.getElementById('muteBtn');
+  var rotateBtn = document.getElementById('rotateBtn');
+  var seekBar = document.getElementById('seekBar');
+  var curTimeEl = document.getElementById('curTime');
+  var durTimeEl = document.getElementById('durTime');
+
+  var speeds = [0.9, 1.0, 1.2];
+  var speedIdx = 1;
+  var sceneIdx = 0;
+  var isPlaying = false;
+  var hideTimer = null;
+  var isForcedLandscape = false;
+  var totalDur = 0;
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function calcTotal(set) {
+    return set.scenes.reduce(function(acc, s) { return acc + s.dur; }, 0);
+  }
+  function elapsedBefore(set, idx) {
+    var sum = 0;
+    for (var i = 0; i < idx; i++) sum += set.scenes[i].dur;
+    return sum;
+  }
+
+  function syncAutoLandscape() {
+    var isPortrait = window.innerHeight > window.innerWidth;
+    if (isQr && isPortrait && !document.fullscreenElement) {
+      isForcedLandscape = true;
+      stage.classList.add('force-landscape');
+    } else if (!isPortrait) {
+      isForcedLandscape = false;
+      stage.classList.remove('force-landscape');
+    }
+    rotateBtn.textContent = isForcedLandscape
+      ? (currentKey === 'en' ? '✕ Portrait' : '✕ 세로 보기')
+      : (currentKey === 'en' ? '📺 Full Screen' : '📺 가로 크게 보기');
+  }
+  window.addEventListener('resize', syncAutoLandscape);
+  window.addEventListener('orientationchange', syncAutoLandscape);
+
+  function showControlsTemporarily() {
+    controls.classList.remove('fade');
+    floatingHeader.classList.remove('fade');
+    clearTimeout(hideTimer);
+    if (isPlaying) {
+      hideTimer = setTimeout(function() {
+        controls.classList.add('fade');
+        floatingHeader.classList.add('fade');
+      }, 3200);
+    }
+  }
+
+  function showScene(idx, autoPlay) {
+    var set = SETS[currentKey];
+    if (idx < 0) idx = 0;
+    if (idx >= set.scenes.length) {
+      isPlaying = false;
+      illImg.classList.remove('playing');
+      centerPlay.classList.remove('hidden');
+      playPauseBtn.textContent = currentKey === 'en' ? '▶ Replay' : '▶ 다시 보기';
+      sceneIdx = 0;
+      showScene(0, false);
+      return;
+    }
+    sceneIdx = idx;
+    var sc = set.scenes[idx];
+    bgImg.src = sc.bg;
+    illBox.style.left = sc.box.left;
+    illBox.style.top = sc.box.top;
+    illBox.style.width = sc.box.width;
+    illBox.style.height = sc.box.height;
+    illImg.src = sc.ill;
+    audio.src = sc.mp3;
+    audio.playbackRate = speeds[speedIdx];
+    if (autoPlay) {
+      audio.play().then(function() {
+        isPlaying = true;
+        illImg.classList.add('playing');
+        centerPlay.classList.add('hidden');
+        playPauseBtn.textContent = currentKey === 'en' ? '❚❚ Pause' : '❚❚ 일시정지';
+        showControlsTemporarily();
+      }).catch(function() {
+        isPlaying = false;
+        illImg.classList.remove('playing');
+        centerPlay.classList.remove('hidden');
+      });
+    }
+  }
+
+  function loadSet(key) {
+    currentKey = key;
+    var set = SETS[key];
+    totalDur = calcTotal(set);
+    durTimeEl.textContent = fmt(totalDur);
+    seekBar.max = totalDur;
+    seekBar.value = 0;
+    curTimeEl.textContent = '0:00';
+    floatingTitle.textContent = set.title;
+    centerLabel.textContent = set.prompt;
+    isPlaying = false;
+    illImg.classList.remove('playing');
+    centerPlay.classList.remove('hidden');
+    playPauseBtn.textContent = key === 'en' ? '▶ Play' : '▶ 재생';
+    prevSceneBtn.textContent = key === 'en' ? '◀ Prev' : '◀ 이전';
+    nextSceneBtn.textContent = key === 'en' ? 'Next ▶' : '다음 ▶';
+    muteBtn.textContent = audio.muted
+      ? (key === 'en' ? '🔇 Muted' : '🔇 음소거')
+      : (key === 'en' ? '🔊 Sound' : '🔊 소리');
+    showScene(0, false);
+    syncAutoLandscape();
+    showControlsTemporarily();
+  }
+
+  function togglePlay() {
+    if (!isPlaying) {
+      audio.play().then(function() {
+        isPlaying = true;
+        illImg.classList.add('playing');
+        centerPlay.classList.add('hidden');
+        playPauseBtn.textContent = currentKey === 'en' ? '❚❚ Pause' : '❚❚ 일시정지';
+        showControlsTemporarily();
+      }).catch(function(){});
+    } else {
+      audio.pause();
+      isPlaying = false;
+      illImg.classList.remove('playing');
+      centerPlay.classList.remove('hidden');
+      playPauseBtn.textContent = currentKey === 'en' ? '▶ Play' : '▶ 재생';
+      showControlsTemporarily();
+    }
+  }
+
+  centerPlay.addEventListener('click', togglePlay);
+  stage.addEventListener('click', function(e) {
+    if (e.target.closest('.controls') || e.target.closest('.floating-header') || e.target.closest('.center-play')) return;
+    if (controls.classList.contains('fade')) {
+      showControlsTemporarily();
+    } else {
+      togglePlay();
+    }
+  });
+
+  playPauseBtn.addEventListener('click', function(e) { e.stopPropagation(); togglePlay(); });
+  prevSceneBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    showScene(Math.max(0, sceneIdx - 1), isPlaying);
+    showControlsTemporarily();
+  });
+  nextSceneBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    showScene(sceneIdx + 1, isPlaying);
+    showControlsTemporarily();
+  });
+  speedBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    speedIdx = (speedIdx + 1) % speeds.length;
+    audio.playbackRate = speeds[speedIdx];
+    speedBtn.textContent = speeds[speedIdx].toFixed(1) + 'x';
+    showControlsTemporarily();
+  });
+  muteBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    audio.muted = !audio.muted;
+    muteBtn.textContent = audio.muted
+      ? (currentKey === 'en' ? '🔇 Muted' : '🔇 음소거')
+      : (currentKey === 'en' ? '🔊 Sound' : '🔊 소리');
+    showControlsTemporarily();
+  });
+
+  rotateBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    isForcedLandscape = !isForcedLandscape;
+    if (isForcedLandscape) {
+      stage.classList.add('force-landscape');
+    } else {
+      stage.classList.remove('force-landscape');
+    }
+    rotateBtn.textContent = isForcedLandscape
+      ? (currentKey === 'en' ? '✕ Portrait' : '✕ 세로 보기')
+      : (currentKey === 'en' ? '📺 Full Screen' : '📺 가로 크게 보기');
+    showControlsTemporarily();
+  });
+
+  audio.addEventListener('ended', function() {
+    showScene(sceneIdx + 1, true);
+  });
+
+  audio.addEventListener('timeupdate', function() {
+    var set = SETS[currentKey];
+    var totalElapsed = elapsedBefore(set, sceneIdx) + (audio.currentTime || 0);
+    curTimeEl.textContent = fmt(totalElapsed);
+    if (!seekBar.dragging) {
+      seekBar.value = Math.min(totalDur, totalElapsed);
+    }
+  });
+
+  seekBar.addEventListener('input', function() {
+    seekBar.dragging = true;
+    var target = parseFloat(seekBar.value);
+    var set = SETS[currentKey];
+    var acc = 0;
+    for (var i = 0; i < set.scenes.length; i++) {
+      if (target <= acc + set.scenes[i].dur || i === set.scenes.length - 1) {
+        var offset = Math.max(0, target - acc);
+        if (i !== sceneIdx) {
+          showScene(i, isPlaying);
+        }
+        audio.currentTime = Math.min(offset, (audio.duration || set.scenes[i].dur) - 0.1);
+        break;
+      }
+      acc += set.scenes[i].dur;
+    }
+    showControlsTemporarily();
+  });
+  seekBar.addEventListener('change', function() { seekBar.dragging = false; });
+
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      tabBtns.forEach(function(b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      var nextKey = btn.getAttribute('data-key');
+      loadSet(nextKey);
+      try {
+        var u = new URL(window.location.href);
+        u.searchParams.set('v', nextKey);
+        u.searchParams.set('k', ACCESS_KEY);
+        window.history.replaceState(null, '', u.pathname + u.search);
+      } catch (e) {}
+    });
+  });
+
+  loadSet(currentKey);
+})();
+</script>
+</body>
+</html>

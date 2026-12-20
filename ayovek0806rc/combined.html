@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>입원 · AI 검사 안내</title>
+<style>
+  :root {
+    --bg: #0b121c;
+    --surface: #131d2b;
+    --surface-2: #1b283a;
+    --border: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .brand-badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.16);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 9px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--accent-strong);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.35);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    overflow: hidden;
+  }
+
+  .part-canvas {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .part-canvas[hidden] { display: none !important; }
+
+  .canvas-16x9 {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    background: #fffaf2;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  @media (min-aspect-ratio: 16/9) {
+    .canvas-16x9 {
+      width: auto;
+      height: 100%;
+    }
+  }
+
+  .bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    display: block;
+    transition: opacity .25s ease;
+  }
+  .ill-box {
+    position: absolute;
+    overflow: hidden;
+    border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  }
+  .ill-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  .ill-img.playing {
+    animation: kenburns 16s ease-in-out infinite alternate;
+  }
+  @keyframes kenburns {
+    0%   { transform: scale(1.00) translate(0%, 0%); }
+    50%  { transform: scale(1.06) translate(-1.2%, -0.8%); }
+    100% { transform: scale(1.03) translate(1.0%, 0.6%); }
+  }
+
+  .canvas-16x9 video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #000;
+  }
+
+  .part-tabs {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    z-index: 11;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .part-btn {
+    pointer-events: auto;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(15, 23, 42, 0.78);
+    color: #e2e8f0;
+    border-radius: 999px;
+    padding: 8px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .part-btn.active {
+    background: #0ea5e9;
+    border-color: #38bdf8;
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.35);
+  }
+
+  .center-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(5, 10, 18, 0.42);
+    cursor: pointer;
+    z-index: 6;
+    transition: opacity .2s ease;
+  }
+  .center-play.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .play-circle {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: rgba(14, 165, 233, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    border: 3px solid rgba(255,255,255,0.9);
+  }
+  .play-circle svg {
+    width: 38px;
+    height: 38px;
+    fill: #fff;
+    margin-left: 4px;
+  }
+  .center-label {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0,0,0,0.68);
+    padding: 8px 18px;
+    border-radius: 999px;
+    text-align: center;
+    max-width: 90%;
+  }
+
+  .floating-header {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .fh-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .floating-btn {
+    pointer-events: auto;
+    background: rgba(30, 41, 59, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 999px;
+    padding: 9px 13px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .floating-rotate-btn {
+    pointer-events: auto;
+    background: rgba(14, 165, 233, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 16px calc(14px + var(--safe-bottom));
+    background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.68) 70%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+    transition: opacity .25s ease;
+  }
+  .controls.fade,
+  .floating-header.fade {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .seek-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .time-txt {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    min-width: 44px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-txt.right { text-align: right; }
+  input[type="range"].seek {
+    flex: 1;
+    height: 8px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(30, 41, 59, 0.88);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn.primary {
+    background: var(--accent-strong);
+    border-color: var(--accent);
+    padding: 10px 18px;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+
+  body.qr-mode .topbar {
+    display: none;
+  }
+
+  .stage.force-landscape {
+    position: fixed !important;
+    top: 50%;
+    left: 50%;
+    width: 100dvh !important;
+    height: 100vw !important;
+    transform: translate(-50%, -50%) rotate(90deg);
+    z-index: 9999;
+    background: #000;
+  }
+  .stage.force-landscape .canvas-16x9 {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .stage.force-landscape .controls {
+    padding-bottom: 14px;
+  }
+
+  @media (orientation: landscape) {
+    .topbar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+    }
+    .tabs {
+      width: auto;
+      min-width: 240px;
+    }
+    .tab-btn {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+  }
+</style>
+<script>
+(function () {
+  var ACCESS_KEY = 'gwr4dfbsgf9r';
+  var ok = false;
+  try {
+    ok = (new URLSearchParams(window.location.search).get('k') === ACCESS_KEY);
+  } catch (e) { ok = false; }
+  window.__GUIDE_OK = ok;
+  if (!ok) {
+    document.documentElement.setAttribute('data-lock', '1');
+  }
+})();
+</script>
+<style>
+  html[data-lock] .app { display: none !important; }
+  .lock-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    background: #0b121c;
+    color: #e2e8f0;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding: 24px;
+    z-index: 99999;
+    line-height: 1.6;
+  }
+  html[data-lock] .lock-screen { display: flex; }
+  .lock-sub { font-size: 14px; font-weight: 500; color: #94a3b8; margin-top: 6px; }
+</style>
+</head>
+<body oncontextmenu="return false;">
+<div class="lock-screen"><div>QR코드를 통해 다시 접속해 주세요.<div class="lock-sub">Please scan the QR code to access.</div></div></div>
+<div class="app">
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="brand-title" id="brandTitle">입원 · AI 검사 안내</div>
+      <span class="brand-badge" id="brandBadge">1부 → 2부 자동 재생</span>
+    </div>
+    <div class="tabs" id="langTabs">
+      <button class="tab-btn active" data-lang="ko" type="button">한국어</button>
+      <button class="tab-btn" data-lang="en" type="button">English</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="part-tabs" id="partTabs">
+      <button class="part-btn active" data-part="1" type="button">1부 입원안내</button>
+      <button class="part-btn" data-part="2" type="button">2부 AI 검사안내</button>
+    </div>
+
+    <div class="floating-header" id="floatingHeader">
+      <div class="fh-right">
+        <button class="floating-btn" id="langToggle" type="button">English</button>
+        <button class="floating-rotate-btn" id="rotateBtn" type="button">📺 가로 크게 보기</button>
+      </div>
+    </div>
+
+    <div class="part-canvas" id="part1">
+      <div class="canvas-16x9" id="canvasBox1">
+        <img class="bg-img" id="bgImg" draggable="false" alt="">
+        <div class="ill-box" id="illBox">
+          <img class="ill-img" id="illImg" draggable="false" alt="">
+        </div>
+      </div>
+    </div>
+
+    <div class="part-canvas" id="part2" hidden>
+      <div class="canvas-16x9">
+        <video id="video" playsinline webkit-playsinline preload="metadata" poster="poster_ko.jpg"></video>
+      </div>
+    </div>
+
+    <div class="center-play" id="centerPlay">
+      <div class="play-circle">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="center-label" id="centerLabel">화면을 눌러 1부 입원안내를 시작하세요</div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="seek-row">
+        <span class="time-txt" id="curTime">0:00</span>
+        <input class="seek" id="seekBar" type="range" min="0" max="100" value="0" step="0.1">
+        <span class="time-txt right" id="durTime">0:00</span>
+      </div>
+      <div class="btn-row">
+        <div class="btn-group">
+          <button class="ctrl-btn primary" id="playPauseBtn" type="button">▶ 재생</button>
+          <button class="ctrl-btn" id="prevSceneBtn" type="button">◀ 이전</button>
+          <button class="ctrl-btn" id="nextSceneBtn" type="button">다음 ▶</button>
+        </div>
+        <div class="btn-group">
+          <button class="ctrl-btn" id="speedBtn" type="button">1.0x</button>
+          <button class="ctrl-btn" id="muteBtn" type="button">🔊 소리</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<audio id="audio" preload="auto"></audio>
+
+<script>
+(function() {
+  if (!window.__GUIDE_OK) { return; }
+  var KEY = 'gwr4dfbsgf9r';
+
+  function box(x, y, w, h) {
+    return {
+      left: (x / 1920 * 100).toFixed(2) + '%',
+      top: (y / 1080 * 100).toFixed(2) + '%',
+      width: (w / 1920 * 100).toFixed(2) + '%',
+      height: (h / 1080 * 100).toFixed(2) + '%'
+    };
+  }
+  var BOXES = {
+    def: box(82, 277, 656, 525),
+    s2:  box(164, 212, 492, 656),
+    sq:  box(82, 212, 656, 656)
+  };
+  var BASE = '../expmx6wjqm7e/';
+
+  function p1Scenes(prefix, durs) {
+    var boxes = ['def', 's2', 'def', 'def', 'def', 'def', 'def', 'sq'];
+    var out = [];
+    for (var i = 0; i < durs.length; i++) {
+      var n = i + 1;
+      out.push({
+        bg: prefix + 'bg_' + n + '.png',
+        ill: 'ill_' + n + '.jpg',
+        box: boxes[i],
+        mp3: prefix + n + '.mp3',
+        dur: durs[i]
+      });
+    }
+    return out;
+  }
+
+  var DATA = {
+    ko: {
+      title: '입원 · AI 검사 안내', badge: '1부 → 2부 자동 재생',
+      part1Label: '1부 입원안내', part2Label: '2부 AI 검사안내',
+      prompt1: '화면을 눌러 1부 입원안내를 시작하세요',
+      prompt2: '화면을 눌러 2부 AI 검사안내를 시작하세요',
+      resume: '계속 보기', replay: '처음부터 다시 보기',
+      play: '▶ 재생', pause: '❚❚ 일시정지', prev: '◀ 이전', next: '다음 ▶',
+      sound: '🔊 소리', muted: '🔇 음소거', portrait: '✕ 세로 보기', full: '📺 가로 크게 보기', langBtn: 'English',
+      scenes: p1Scenes('ko_', [25.43, 18.14, 8.08, 23.26, 19.42, 22.88, 23.14, 35.66]),
+      video: 'ko.mp4', poster: 'poster_ko.jpg',
+      aiDurs: [23.97, 16.88, 25.11, 23.64, 19.93, 21.54, 26.00, 25.07, 26.18, 19.33, 26.33, 17.17, 29.81]
+    },
+    en: {
+      title: 'Admission + AI Test Guide', badge: 'Part 1 → Part 2 auto play',
+      part1Label: 'Part 1 Admission', part2Label: 'Part 2 AI Tests',
+      prompt1: 'Tap to start Part 1: Admission Guide',
+      prompt2: 'Tap to start Part 2: AI Test Guide',
+      resume: 'Resume', replay: 'Replay from start',
+      play: '▶ Play', pause: '❚❚ Pause', prev: '◀ Prev', next: 'Next ▶',
+      sound: '🔊 Sound', muted: '🔇 Muted', portrait: '✕ Portrait', full: '📺 Full Screen', langBtn: '한국어',
+      scenes: p1Scenes('en_', [29.87, 21.11, 6.51, 24.32, 19.34, 22.53, 22.81, 40.48]),
+      video: 'en.mp4', poster: 'poster_en.jpg',
+      aiDurs: [29.31, 19.97, 24.11, 28.27, 17.74, 22.71, 22.64, 26.24, 26.57, 23.70, 26.57, 17.67, 29.11]
+    }
+  };
+
+  function startsOf(durs) {
+    var a = [0];
+    for (var i = 0; i < durs.length - 1; i++) a.push(a[i] + durs[i]);
+    return a;
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var qv = params.get('v');
+  var isQr = !!(qv && DATA[qv]);
+  var lang = isQr ? qv : 'ko';
+  if (isQr) document.body.classList.add('qr-mode');
+
+  var stage = document.getElementById('stage');
+  var part1El = document.getElementById('part1');
+  var part2El = document.getElementById('part2');
+  var partTabs = document.getElementById('partTabs');
+  var partBtns = document.querySelectorAll('#partTabs .part-btn');
+  var bgImg = document.getElementById('bgImg');
+  var illBox = document.getElementById('illBox');
+  var illImg = document.getElementById('illImg');
+  var audio = document.getElementById('audio');
+  var video = document.getElementById('video');
+  var centerPlay = document.getElementById('centerPlay');
+  var centerLabel = document.getElementById('centerLabel');
+  var floatingHeader = document.getElementById('floatingHeader');
+  var controls = document.getElementById('controls');
+  var playPauseBtn = document.getElementById('playPauseBtn');
+  var prevSceneBtn = document.getElementById('prevSceneBtn');
+  var nextSceneBtn = document.getElementById('nextSceneBtn');
+  var speedBtn = document.getElementById('speedBtn');
+  var muteBtn = document.getElementById('muteBtn');
+  var rotateBtn = document.getElementById('rotateBtn');
+  var langToggle = document.getElementById('langToggle');
+  var seekBar = document.getElementById('seekBar');
+  var curTimeEl = document.getElementById('curTime');
+  var durTimeEl = document.getElementById('durTime');
+  var brandTitle = document.getElementById('brandTitle');
+  var brandBadge = document.getElementById('brandBadge');
+  var langTabBtns = document.querySelectorAll('#langTabs .tab-btn');
+
+  var speeds = [0.9, 1.0, 1.2];
+  var speedIdx = 1;
+  var part = 1;
+  var p1Idx = 0;
+  var p1Started = false;
+  var p1Finished = false;
+  var p1Switching = false;
+  var vidLang = null;
+  var loadingVid = false;
+  var scrubbing = false;
+  var hideTimer = null;
+  var isForcedLandscape = false;
+
+  function D() { return DATA[lang]; }
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function p1Total() {
+    var d = D(), t = 0;
+    for (var i = 0; i < d.scenes.length; i++) t += d.scenes[i].dur;
+    return t;
+  }
+  function elapsedBefore(d, idx) {
+    var t = 0;
+    for (var i = 0; i < idx; i++) t += d.scenes[i].dur;
+    return t;
+  }
+  function p1IsPlaying() {
+    return part === 1 && p1Started && !p1Finished && !audio.paused && !audio.ended;
+  }
+  function p2IsPlaying() {
+    return part === 2 && !video.paused && !video.ended;
+  }
+  function anyPlaying() {
+    return part === 1 ? p1IsPlaying() : p2IsPlaying();
+  }
+
+  function placePartTabs() {
+    var wide = stage.clientWidth > 620;
+    partTabs.style.top = wide ? '12px' : '56px';
+  }
+  function syncAutoLandscape() {
+    var isPortrait = window.innerHeight > window.innerWidth;
+    if (isQr && isPortrait && !document.fullscreenElement) {
+      isForcedLandscape = true;
+      stage.classList.add('force-landscape');
+    } else if (!isPortrait) {
+      isForcedLandscape = false;
+      stage.classList.remove('force-landscape');
+    }
+    rotateBtn.textContent = isForcedLandscape ? D().portrait : D().full;
+    placePartTabs();
+  }
+  window.addEventListener('resize', syncAutoLandscape);
+  window.addEventListener('orientationchange', syncAutoLandscape);
+
+  function showControlsTemporarily() {
+    controls.classList.remove('fade');
+    floatingHeader.classList.remove('fade');
+    clearTimeout(hideTimer);
+    if (anyPlaying()) {
+      hideTimer = setTimeout(function() {
+        controls.classList.add('fade');
+        floatingHeader.classList.add('fade');
+      }, 3200);
+    }
+  }
+
+  function setOverlay(kind) {
+    if (kind === 'hidden') {
+      centerPlay.classList.add('hidden');
+      return;
+    }
+    centerPlay.classList.remove('hidden');
+    var d = D();
+    centerLabel.textContent = kind === 'resume' ? d.resume : kind === 'replay' ? d.replay : (part === 1 ? d.prompt1 : d.prompt2);
+  }
+
+  function updateUrl() {
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('v', lang);
+      u.searchParams.set('k', KEY);
+      window.history.replaceState(null, '', u.pathname + u.search);
+    } catch (e) {}
+  }
+
+  function updatePlayLabel() {
+    var d = D();
+    if (part === 1) {
+      playPauseBtn.textContent = p1IsPlaying() ? d.pause : (p1Finished ? d.replay : d.play);
+    } else {
+      playPauseBtn.textContent = video.ended ? d.replay : (p2IsPlaying() ? d.pause : d.play);
+    }
+  }
+
+  function updateSeekMeta() {
+    if (part === 1) {
+      var tot = p1Total();
+      seekBar.max = tot;
+      durTimeEl.textContent = fmt(tot);
+    } else {
+      seekBar.max = video.duration || 0;
+      durTimeEl.textContent = fmt(video.duration || 0);
+    }
+  }
+
+  function updateUI() {
+    var d = D();
+    document.title = d.title;
+    brandTitle.textContent = d.title;
+    brandBadge.textContent = d.badge;
+    langToggle.textContent = d.langBtn;
+    langTabBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lang') === lang); });
+    partBtns.forEach(function(b) {
+      var p = parseInt(b.getAttribute('data-part'), 10);
+      b.textContent = p === 1 ? d.part1Label : d.part2Label;
+      b.classList.toggle('active', p === part);
+    });
+    prevSceneBtn.textContent = d.prev;
+    nextSceneBtn.textContent = d.next;
+    speedBtn.textContent = speeds[speedIdx].toFixed(1) + 'x';
+    var muted = part === 1 ? audio.muted : video.muted;
+    muteBtn.textContent = muted ? d.muted : d.sound;
+    updatePlayLabel();
+    updateSeekMeta();
+  }
+
+  /* ---------- Part 1: admission slides (audio + bg + illustration) ---------- */
+
+  function setBox(b) {
+    illBox.style.left = b.left;
+    illBox.style.top = b.top;
+    illBox.style.width = b.width;
+    illBox.style.height = b.height;
+  }
+
+  function p1LoadScene(idx, autoplay) {
+    var d = D();
+    if (idx >= d.scenes.length) { p1Finish(); return; }
+    if (idx < 0) idx = 0;
+    p1Idx = idx;
+    var sc = d.scenes[idx];
+    bgImg.src = BASE + sc.bg;
+    illImg.src = BASE + sc.ill;
+    setBox(BOXES[sc.box]);
+    p1Switching = true;
+    audio.src = BASE + sc.mp3;
+    audio.playbackRate = speeds[speedIdx];
+    if (autoplay) {
+      p1PlayAudio();
+    } else {
+      illImg.classList.remove('playing');
+      var el = elapsedBefore(d, idx);
+      curTimeEl.textContent = fmt(el);
+      seekBar.value = el;
+    }
+    updatePlayLabel();
+  }
+
+  function p1PlayAudio() {
+    audio.playbackRate = speeds[speedIdx];
+    var p = audio.play();
+    if (p && p.catch) {
+      p.catch(function() {
+        illImg.classList.remove('playing');
+        updatePlayLabel();
+        setOverlay('prompt');
+      });
+    }
+  }
+
+  function p1Reset() {
+    p1Started = false;
+    p1Finished = false;
+    p1Idx = 0;
+    audio.pause();
+    p1Switching = true;
+    p1LoadScene(0, false);
+  }
+
+  function p1Finish() {
+    p1Finished = true;
+    p1Started = true;
+    illImg.classList.remove('playing');
+    showPart(2, true);
+  }
+
+  audio.addEventListener('loadedmetadata', function() {
+    p1Switching = false;
+  });
+  audio.addEventListener('play', function() {
+    if (part !== 1) return;
+    p1Started = true;
+    illImg.classList.add('playing');
+    setOverlay('hidden');
+    updatePlayLabel();
+    showControlsTemporarily();
+    if (vidLang !== lang) ensureVideo();
+  });
+  audio.addEventListener('pause', function() {
+    if (part !== 1 || p1Switching || audio.ended) return;
+    illImg.classList.remove('playing');
+    updatePlayLabel();
+    if (p1Started && !p1Finished) {
+      setOverlay('resume');
+      showControlsTemporarily();
+    }
+  });
+  audio.addEventListener('ended', function() {
+    if (part !== 1) return;
+    var d = D();
+    if (p1Idx < d.scenes.length - 1) {
+      p1LoadScene(p1Idx + 1, true);
+    } else {
+      p1Finish();
+    }
+  });
+  audio.addEventListener('timeupdate', function() {
+    if (part !== 1) return;
+    var d = D();
+    var el = elapsedBefore(d, p1Idx) + (audio.currentTime || 0);
+    curTimeEl.textContent = fmt(el);
+    if (!scrubbing) seekBar.value = Math.min(p1Total(), el);
+  });
+
+  /* ---------- Part 2: AI test video ---------- */
+
+  function ensureVideo() {
+    if (vidLang === lang) return;
+    vidLang = lang;
+    loadingVid = true;
+    video.src = D().video;
+    video.poster = D().poster;
+    video.load();
+  }
+
+  function vPlay() {
+    ensureVideo();
+    if (video.ended) video.currentTime = 0;
+    video.playbackRate = speeds[speedIdx];
+    var p = video.play();
+    if (p && p.catch) {
+      p.catch(function() {
+        updatePlayLabel();
+        setOverlay('prompt');
+      });
+    }
+  }
+
+  video.addEventListener('loadedmetadata', function() {
+    loadingVid = false;
+    if (part === 2) {
+      seekBar.max = video.duration || 0;
+      durTimeEl.textContent = fmt(video.duration || 0);
+    }
+  });
+  video.addEventListener('play', function() {
+    if (part !== 2) return;
+    setOverlay('hidden');
+    updatePlayLabel();
+    showControlsTemporarily();
+  });
+  video.addEventListener('pause', function() {
+    if (part !== 2 || loadingVid || video.ended) return;
+    updatePlayLabel();
+    setOverlay((video.currentTime || 0) > 0.2 ? 'resume' : 'prompt');
+    showControlsTemporarily();
+  });
+  video.addEventListener('ended', function() {
+    if (part !== 2) return;
+    updatePlayLabel();
+    setOverlay('replay');
+    showControlsTemporarily();
+  });
+  video.addEventListener('timeupdate', function() {
+    if (part !== 2) return;
+    var t = video.currentTime || 0;
+    curTimeEl.textContent = fmt(t);
+    if (!scrubbing) seekBar.value = Math.min(video.duration || 0, t);
+  });
+
+  /* ---------- Part switching & transport ---------- */
+
+  function showPart(nextPart, autoplay) {
+    if (nextPart === 1) {
+      part = 1;
+      video.pause();
+      part2El.hidden = true;
+      part1El.hidden = false;
+      if (p1Finished) p1Reset();
+      if (!audio.getAttribute('src')) p1LoadScene(0, false);
+      updateUI();
+      if (autoplay) {
+        if (!p1Started) {
+          p1Started = true;
+          p1Idx = 0;
+          p1LoadScene(0, true);
+        } else {
+          p1PlayAudio();
+        }
+      } else {
+        setOverlay(p1Started && !p1Finished ? 'resume' : 'prompt');
+        updatePlayLabel();
+      }
+      if (part === 1) {
+        var d = D();
+        var el = elapsedBefore(d, p1Idx) + (audio.currentTime || 0);
+        curTimeEl.textContent = fmt(el);
+        seekBar.max = p1Total();
+        seekBar.value = Math.min(p1Total(), el);
+        durTimeEl.textContent = fmt(p1Total());
+      }
+    } else {
+      part = 2;
+      audio.pause();
+      illImg.classList.remove('playing');
+      part1El.hidden = true;
+      part2El.hidden = false;
+      ensureVideo();
+      updateUI();
+      seekBar.max = video.duration || 0;
+      seekBar.value = video.currentTime || 0;
+      curTimeEl.textContent = fmt(video.currentTime || 0);
+      durTimeEl.textContent = fmt(video.duration || 0);
+      if (autoplay) {
+        vPlay();
+      } else {
+        setOverlay((video.currentTime || 0) > 0.2 ? 'resume' : 'prompt');
+        updatePlayLabel();
+      }
+    }
+    syncAutoLandscape();
+    showControlsTemporarily();
+  }
+
+  function replayAll() {
+    p1Reset();
+    showPart(1, true);
+  }
+
+  function togglePlay() {
+    if (part === 1) {
+      if (p1IsPlaying()) { audio.pause(); return; }
+      if (p1Finished) { p1Reset(); }
+      if (!p1Started) {
+        p1Started = true;
+        p1Idx = 0;
+        p1LoadScene(0, true);
+        return;
+      }
+      p1PlayAudio();
+    } else {
+      if (p2IsPlaying()) { video.pause(); return; }
+      if (video.ended) { replayAll(); return; }
+      vPlay();
+    }
+  }
+
+  function p1Jump(dir) {
+    var d = D();
+    var idx = p1Idx + dir;
+    if (idx < 0) idx = 0;
+    if (idx >= d.scenes.length) { p1Finish(); return; }
+    var playing = p1IsPlaying();
+    p1Started = true;
+    p1LoadScene(idx, playing);
+  }
+
+  function aiJump(dir) {
+    var s = startsOf(D().aiDurs);
+    var t = video.currentTime || 0;
+    var i = 0;
+    for (var k = s.length - 1; k >= 0; k--) {
+      if (t >= s[k] - 0.05) { i = k; break; }
+    }
+    var nt;
+    if (dir < 0) {
+      nt = (t - s[i] > 1.5) ? s[i] : s[Math.max(0, i - 1)];
+    } else {
+      nt = i < s.length - 1 ? s[i + 1] : Math.max(0, (video.duration || 0) - 0.05);
+    }
+    video.currentTime = nt;
+    showControlsTemporarily();
+  }
+
+  function changeLang(next) {
+    if (next === lang) return;
+    lang = next;
+    audio.pause();
+    video.pause();
+    p1Started = false;
+    p1Finished = false;
+    p1Idx = 0;
+    vidLang = null;
+    loadingVid = true;
+    video.removeAttribute('src');
+    video.load();
+    p1Switching = true;
+    p1LoadScene(0, false);
+    if (part === 2) ensureVideo();
+    updateUI();
+    if (part === 1) {
+      curTimeEl.textContent = '0:00';
+      seekBar.value = 0;
+    } else {
+      seekBar.max = 0;
+      seekBar.value = 0;
+      curTimeEl.textContent = '0:00';
+      durTimeEl.textContent = '0:00';
+    }
+    setOverlay('prompt');
+    updateUrl();
+    syncAutoLandscape();
+    showControlsTemporarily();
+  }
+
+  /* ---------- Events ---------- */
+
+  centerPlay.addEventListener('click', function(e) {
+    e.stopPropagation();
+    togglePlay();
+  });
+  stage.addEventListener('click', function(e) {
+    if (e.target.closest('.controls') || e.target.closest('.floating-header') || e.target.closest('.center-play') || e.target.closest('.part-tabs')) return;
+    if (controls.classList.contains('fade')) {
+      showControlsTemporarily();
+    } else {
+      togglePlay();
+    }
+  });
+
+  playPauseBtn.addEventListener('click', function(e) { e.stopPropagation(); togglePlay(); });
+  prevSceneBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (part === 1) p1Jump(-1); else aiJump(-1);
+  });
+  nextSceneBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    if (part === 1) p1Jump(1); else aiJump(1);
+  });
+  speedBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    speedIdx = (speedIdx + 1) % speeds.length;
+    audio.playbackRate = speeds[speedIdx];
+    video.playbackRate = speeds[speedIdx];
+    speedBtn.textContent = speeds[speedIdx].toFixed(1) + 'x';
+    showControlsTemporarily();
+  });
+  muteBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    var m = !(part === 1 ? audio.muted : video.muted);
+    audio.muted = m;
+    video.muted = m;
+    muteBtn.textContent = m ? D().muted : D().sound;
+    showControlsTemporarily();
+  });
+  rotateBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    isForcedLandscape = !isForcedLandscape;
+    if (isForcedLandscape) stage.classList.add('force-landscape');
+    else stage.classList.remove('force-landscape');
+    rotateBtn.textContent = isForcedLandscape ? D().portrait : D().full;
+    placePartTabs();
+    showControlsTemporarily();
+  });
+
+  partBtns.forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var target = parseInt(btn.getAttribute('data-part'), 10);
+      if (target === part) {
+        if (!anyPlaying()) togglePlay();
+        return;
+      }
+      showPart(target, true);
+    });
+  });
+
+  langToggle.addEventListener('click', function(e) {
+    e.stopPropagation();
+    changeLang(lang === 'ko' ? 'en' : 'ko');
+  });
+  langTabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      changeLang(btn.getAttribute('data-lang'));
+    });
+  });
+
+  seekBar.addEventListener('pointerdown', function() { scrubbing = true; });
+  seekBar.addEventListener('input', function() {
+    scrubbing = true;
+    if (part === 1) {
+      var target = parseFloat(seekBar.value) || 0;
+      var d = D(), acc = 0;
+      for (var i = 0; i < d.scenes.length; i++) {
+        if (target <= acc + d.scenes[i].dur || i === d.scenes.length - 1) {
+          var offset = Math.max(0, target - acc);
+          var wasPlaying = p1IsPlaying();
+          if (i !== p1Idx) {
+            p1Started = true;
+            p1LoadScene(i, wasPlaying);
+          }
+          try {
+            var dur = audio.duration || d.scenes[i].dur;
+            audio.currentTime = Math.min(offset, Math.max(0, dur - 0.1));
+          } catch (err) {}
+          break;
+        }
+        acc += d.scenes[i].dur;
+      }
+    } else {
+      video.currentTime = parseFloat(seekBar.value) || 0;
+    }
+    showControlsTemporarily();
+  });
+  seekBar.addEventListener('change', function() {
+    scrubbing = false;
+    showControlsTemporarily();
+  });
+  window.addEventListener('pointerup', function() { scrubbing = false; });
+  window.addEventListener('touchend', function() { scrubbing = false; });
+
+  /* ---------- Init ---------- */
+
+  p1LoadScene(0, false);
+  updateUI();
+  curTimeEl.textContent = '0:00';
+  durTimeEl.textContent = fmt(p1Total());
+  seekBar.max = p1Total();
+  seekBar.value = 0;
+  setOverlay('prompt');
+  syncAutoLandscape();
+  showControlsTemporarily();
+})();
+</script>
+</body>
+</html>

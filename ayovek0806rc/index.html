@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>입원환자 AI 검사 안내</title>
+<style>
+  :root {
+    --bg: #0b121c;
+    --surface: #131d2b;
+    --surface-2: #1b283a;
+    --border: rgba(255,255,255,0.12);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-strong: #0ea5e9;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .topbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .brand-badge {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56,189,248,0.16);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tab-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    border-radius: 12px;
+    padding: 9px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .tab-btn.active {
+    background: var(--accent-strong);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.35);
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    overflow: hidden;
+  }
+
+  .canvas-16x9 {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  @media (min-aspect-ratio: 16/9) {
+    .canvas-16x9 {
+      width: auto;
+      height: 100%;
+    }
+  }
+  .canvas-16x9 video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    background: #000;
+  }
+
+  .center-play {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(5, 10, 18, 0.42);
+    cursor: pointer;
+    z-index: 6;
+    transition: opacity .2s ease;
+  }
+  .center-play.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .play-circle {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: rgba(14, 165, 233, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    border: 3px solid rgba(255,255,255,0.9);
+  }
+  .play-circle svg {
+    width: 38px;
+    height: 38px;
+    fill: #fff;
+    margin-left: 4px;
+  }
+  .center-label {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    background: rgba(0,0,0,0.68);
+    padding: 8px 18px;
+    border-radius: 999px;
+    text-align: center;
+    max-width: 90%;
+  }
+
+  .floating-header {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .floating-title {
+    background: rgba(11, 18, 28, 0.78);
+    backdrop-filter: blur(6px);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.15);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fh-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .floating-btn {
+    pointer-events: auto;
+    background: rgba(30, 41, 59, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 999px;
+    padding: 9px 13px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .floating-rotate-btn {
+    pointer-events: auto;
+    background: rgba(14, 165, 233, 0.92);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 999px;
+    padding: 9px 15px;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 16px calc(14px + var(--safe-bottom));
+    background: linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.68) 70%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 10;
+    transition: opacity .25s ease;
+  }
+  .controls.fade,
+  .floating-header.fade {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .seek-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .time-txt {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    min-width: 44px;
+    font-variant-numeric: tabular-nums;
+  }
+  .time-txt.right { text-align: right; }
+  input[type="range"].seek {
+    flex: 1;
+    height: 8px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .btn-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-btn {
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(30, 41, 59, 0.88);
+    color: #fff;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn.primary {
+    background: var(--accent-strong);
+    border-color: var(--accent);
+    padding: 10px 18px;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+
+  body.qr-mode .topbar {
+    display: none;
+  }
+
+  .stage.force-landscape {
+    position: fixed !important;
+    top: 50%;
+    left: 50%;
+    width: 100dvh !important;
+    height: 100vw !important;
+    transform: translate(-50%, -50%) rotate(90deg);
+    z-index: 9999;
+    background: #000;
+  }
+  .stage.force-landscape .canvas-16x9 {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .stage.force-landscape .controls {
+    padding-bottom: 14px;
+  }
+
+  @media (orientation: landscape) {
+    .topbar {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+    }
+    .tabs {
+      width: auto;
+      min-width: 240px;
+    }
+    .tab-btn {
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+  }
+</style>
+<script>
+(function () {
+  var ACCESS_KEY = 'gwr4dfbsgf9r';
+  var ok = false;
+  try {
+    ok = (new URLSearchParams(window.location.search).get('k') === ACCESS_KEY);
+  } catch (e) { ok = false; }
+  window.__GUIDE_OK = ok;
+  if (!ok) {
+    document.documentElement.setAttribute('data-lock', '1');
+  }
+})();
+</script>
+<style>
+  html[data-lock] .app { display: none !important; }
+  .lock-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    background: #0b121c;
+    color: #e2e8f0;
+    font-size: 18px;
+    font-weight: 700;
+    text-align: center;
+    padding: 24px;
+    z-index: 99999;
+    line-height: 1.6;
+  }
+  html[data-lock] .lock-screen { display: flex; }
+  .lock-sub { font-size: 14px; font-weight: 500; color: #94a3b8; margin-top: 6px; }
+</style>
+</head>
+<body oncontextmenu="return false;">
+<div class="lock-screen"><div>QR코드를 통해 다시 접속해 주세요.<div class="lock-sub">Please scan the QR code to access.</div></div></div>
+<div class="app">
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="brand-title" id="brandTitle">입원환자 AI 검사 안내</div>
+      <span class="brand-badge" id="brandBadge">AI 검사 3종</span>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-lang="ko" type="button">한국어</button>
+      <button class="tab-btn" data-lang="en" type="button">English</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <div class="floating-header" id="floatingHeader">
+      <div class="floating-title" id="floatingTitle">입원환자 AI 검사 안내</div>
+      <div class="fh-right">
+        <button class="floating-btn" id="langToggle" type="button">English</button>
+        <button class="floating-rotate-btn" id="rotateBtn" type="button">📺 가로 크게 보기</button>
+      </div>
+    </div>
+
+    <div class="canvas-16x9" id="canvasBox">
+      <video id="video" playsinline webkit-playsinline preload="metadata" poster="poster_ko.jpg"></video>
+    </div>
+
+    <div class="center-play" id="centerPlay">
+      <div class="play-circle">
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="center-label" id="centerLabel">화면을 눌러 AI 검사 안내 영상을 시청하세요</div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="seek-row">
+        <span class="time-txt" id="curTime">0:00</span>
+        <input class="seek" id="seekBar" type="range" min="0" max="100" value="0" step="0.1">
+        <span class="time-txt right" id="durTime">0:00</span>
+      </div>
+      <div class="btn-row">
+        <div class="btn-group">
+          <button class="ctrl-btn primary" id="playPauseBtn" type="button">▶ 재생</button>
+          <button class="ctrl-btn" id="prevSceneBtn" type="button">◀ 이전</button>
+          <button class="ctrl-btn" id="nextSceneBtn" type="button">다음 ▶</button>
+        </div>
+        <div class="btn-group">
+          <button class="ctrl-btn" id="speedBtn" type="button">1.0x</button>
+          <button class="ctrl-btn" id="muteBtn" type="button">🔊 소리</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+(function() {
+  if (!window.__GUIDE_OK) { return; }
+  var KEY = 'gwr4dfbsgf9r';
+
+  var DATA = {
+    ko: {
+      src: 'ko.mp4', poster: 'poster_ko.jpg', title: '입원환자 AI 검사 안내', badge: 'AI 검사 3종 안내',
+      prompt: '화면을 눌러 AI 검사 안내 영상을 시청하세요', resume: '계속 보기', replay: '다시 보기',
+      play: '▶ 재생', pause: '❚❚ 일시정지', prev: '◀ 이전', next: '다음 ▶',
+      sound: '🔊 소리', muted: '🔇 음소거', portrait: '✕ 세로 보기', full: '📺 가로 크게 보기', langBtn: 'English',
+      scenes: [23.97, 16.88, 25.11, 23.64, 19.93, 21.54, 26.00, 25.07, 26.18, 19.33, 26.33, 17.17, 29.81]
+    },
+    en: {
+      src: 'en.mp4', poster: 'poster_en.jpg', title: 'Inpatient AI Test Guide', badge: '3 AI tests',
+      prompt: 'Tap to play the AI test guide video', resume: 'Resume', replay: 'Replay',
+      play: '▶ Play', pause: '❚❚ Pause', prev: '◀ Prev', next: 'Next ▶',
+      sound: '🔊 Sound', muted: '🔇 Muted', portrait: '✕ Portrait', full: '📺 Full Screen', langBtn: '한국어',
+      scenes: [29.31, 19.97, 24.11, 28.27, 17.74, 22.71, 22.64, 26.24, 26.57, 23.70, 26.57, 17.67, 29.11]
+    }
+  };
+
+  function buildStarts(d) {
+    var a = [0];
+    for (var i = 0; i < d.scenes.length - 1; i++) a.push(a[i] + d.scenes[i]);
+    return a;
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var qv = params.get('v');
+  var isQr = !!(qv && DATA[qv]);
+  var lang = isQr ? qv : 'ko';
+  if (isQr) document.body.classList.add('qr-mode');
+
+  var stage = document.getElementById('stage');
+  var video = document.getElementById('video');
+  var centerPlay = document.getElementById('centerPlay');
+  var centerLabel = document.getElementById('centerLabel');
+  var floatingTitle = document.getElementById('floatingTitle');
+  var floatingHeader = document.getElementById('floatingHeader');
+  var controls = document.getElementById('controls');
+  var playPauseBtn = document.getElementById('playPauseBtn');
+  var prevSceneBtn = document.getElementById('prevSceneBtn');
+  var nextSceneBtn = document.getElementById('nextSceneBtn');
+  var speedBtn = document.getElementById('speedBtn');
+  var muteBtn = document.getElementById('muteBtn');
+  var rotateBtn = document.getElementById('rotateBtn');
+  var langToggle = document.getElementById('langToggle');
+  var seekBar = document.getElementById('seekBar');
+  var curTimeEl = document.getElementById('curTime');
+  var durTimeEl = document.getElementById('durTime');
+  var brandTitle = document.getElementById('brandTitle');
+  var brandBadge = document.getElementById('brandBadge');
+  var tabBtns = document.querySelectorAll('#tabs .tab-btn');
+
+  var speeds = [0.9, 1.0, 1.2];
+  var speedIdx = 1;
+  var isPlaying = false;
+  var hideTimer = null;
+  var isForcedLandscape = false;
+  var loading = false;
+  var scrubbing = false;
+
+  function D() { return DATA[lang]; }
+  function starts() { return buildStarts(D()); }
+
+  function fmt(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    var m = Math.floor(sec / 60);
+    var s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function syncAutoLandscape() {
+    var isPortrait = window.innerHeight > window.innerWidth;
+    if (isQr && isPortrait && !document.fullscreenElement) {
+      isForcedLandscape = true;
+      stage.classList.add('force-landscape');
+    } else if (!isPortrait) {
+      isForcedLandscape = false;
+      stage.classList.remove('force-landscape');
+    }
+    rotateBtn.textContent = isForcedLandscape ? D().portrait : D().full;
+  }
+  window.addEventListener('resize', syncAutoLandscape);
+  window.addEventListener('orientationchange', syncAutoLandscape);
+
+  function showControlsTemporarily() {
+    controls.classList.remove('fade');
+    floatingHeader.classList.remove('fade');
+    clearTimeout(hideTimer);
+    if (isPlaying) {
+      hideTimer = setTimeout(function() {
+        controls.classList.add('fade');
+        floatingHeader.classList.add('fade');
+      }, 3200);
+    }
+  }
+
+  function setOverlay(kind) {
+    if (kind === 'hidden') {
+      centerPlay.classList.add('hidden');
+      return;
+    }
+    centerPlay.classList.remove('hidden');
+    centerLabel.textContent = kind === 'replay' ? D().replay : kind === 'resume' ? D().resume : D().prompt;
+  }
+
+  function updateMode() {
+    var d = D();
+    document.title = d.title;
+    brandTitle.textContent = d.title;
+    brandBadge.textContent = d.badge;
+    floatingTitle.textContent = d.title;
+    langToggle.textContent = d.langBtn;
+    tabBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lang') === lang); });
+    muteBtn.textContent = video.muted ? d.muted : d.sound;
+    prevSceneBtn.textContent = d.prev;
+    nextSceneBtn.textContent = d.next;
+    speedBtn.textContent = speeds[speedIdx].toFixed(1) + 'x';
+    seekBar.max = video.duration || 0;
+    durTimeEl.textContent = fmt(video.duration || 0);
+  }
+
+  function loadLang(next, autoplay) {
+    lang = next;
+    loading = true;
+    video.pause();
+    video.src = D().src;
+    video.poster = D().poster;
+    video.load();
+    isPlaying = false;
+    seekBar.value = 0;
+    curTimeEl.textContent = '0:00';
+    durTimeEl.textContent = '0:00';
+    seekBar.max = 0;
+    updateMode();
+    playPauseBtn.textContent = D().play;
+    setOverlay('prompt');
+    showControlsTemporarily();
+    syncAutoLandscape();
+    try {
+      var u = new URL(window.location.href);
+      u.searchParams.set('v', lang);
+      u.searchParams.set('k', KEY);
+      window.history.replaceState(null, '', u.pathname + u.search);
+    } catch (e) {}
+    if (autoplay) playVideo();
+  }
+
+  function playVideo() {
+    if (video.ended) video.currentTime = 0;
+    video.playbackRate = speeds[speedIdx];
+    var p = video.play();
+    if (p && p.catch) {
+      p.catch(function() {
+        isPlaying = false;
+        setOverlay('prompt');
+      });
+    }
+  }
+
+  function togglePlay() {
+    if (video.paused || video.ended) playVideo();
+    else video.pause();
+  }
+
+  function currentSceneIdx() {
+    var s = starts();
+    var t = video.currentTime || 0;
+    for (var i = s.length - 1; i >= 0; i--) {
+      if (t >= s[i] - 0.05) return i;
+    }
+    return 0;
+  }
+
+  function jumpScene(dir) {
+    var s = starts();
+    var i = currentSceneIdx();
+    if (dir < 0) {
+      if ((video.currentTime || 0) - s[i] > 1.5) video.currentTime = s[i];
+      else video.currentTime = s[Math.max(0, i - 1)];
+    } else {
+      if (i < s.length - 1) video.currentTime = s[i + 1];
+    }
+    showControlsTemporarily();
+  }
+
+  video.addEventListener('loadedmetadata', function() {
+    loading = false;
+    seekBar.max = video.duration || 0;
+    durTimeEl.textContent = fmt(video.duration || 0);
+  });
+  video.addEventListener('play', function() {
+    isPlaying = true;
+    setOverlay('hidden');
+    playPauseBtn.textContent = D().pause;
+    showControlsTemporarily();
+  });
+  video.addEventListener('pause', function() {
+    isPlaying = false;
+    if (loading) return;
+    if (video.ended) return;
+    playPauseBtn.textContent = D().play;
+    setOverlay((video.currentTime || 0) > 0.2 ? 'resume' : 'prompt');
+    showControlsTemporarily();
+  });
+  video.addEventListener('ended', function() {
+    isPlaying = false;
+    playPauseBtn.textContent = D().replay;
+    setOverlay('replay');
+    showControlsTemporarily();
+  });
+  video.addEventListener('timeupdate', function() {
+    var t = video.currentTime || 0;
+    curTimeEl.textContent = fmt(t);
+    if (!scrubbing) seekBar.value = Math.min(video.duration || 0, t);
+  });
+
+  centerPlay.addEventListener('click', function(e) {
+    e.stopPropagation();
+    togglePlay();
+  });
+  stage.addEventListener('click', function(e) {
+    if (e.target.closest('.controls') || e.target.closest('.floating-header') || e.target.closest('.center-play')) return;
+    if (controls.classList.contains('fade')) {
+      showControlsTemporarily();
+    } else {
+      togglePlay();
+    }
+  });
+
+  playPauseBtn.addEventListener('click', function(e) { e.stopPropagation(); togglePlay(); });
+  prevSceneBtn.addEventListener('click', function(e) { e.stopPropagation(); jumpScene(-1); });
+  nextSceneBtn.addEventListener('click', function(e) { e.stopPropagation(); jumpScene(1); });
+  speedBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    speedIdx = (speedIdx + 1) % speeds.length;
+    video.playbackRate = speeds[speedIdx];
+    speedBtn.textContent = speeds[speedIdx].toFixed(1) + 'x';
+    showControlsTemporarily();
+  });
+  muteBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    video.muted = !video.muted;
+    muteBtn.textContent = video.muted ? D().muted : D().sound;
+    showControlsTemporarily();
+  });
+  rotateBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    isForcedLandscape = !isForcedLandscape;
+    if (isForcedLandscape) stage.classList.add('force-landscape');
+    else stage.classList.remove('force-landscape');
+    rotateBtn.textContent = isForcedLandscape ? D().portrait : D().full;
+    showControlsTemporarily();
+  });
+
+  langToggle.addEventListener('click', function(e) {
+    e.stopPropagation();
+    loadLang(lang === 'ko' ? 'en' : 'ko', isPlaying);
+  });
+  tabBtns.forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var next = btn.getAttribute('data-lang');
+      if (next !== lang) loadLang(next, isPlaying);
+    });
+  });
+
+  seekBar.addEventListener('pointerdown', function() { scrubbing = true; });
+  seekBar.addEventListener('input', function() {
+    scrubbing = true;
+    video.currentTime = parseFloat(seekBar.value) || 0;
+    showControlsTemporarily();
+  });
+  seekBar.addEventListener('change', function() {
+    scrubbing = false;
+    showControlsTemporarily();
+  });
+  window.addEventListener('pointerup', function() { scrubbing = false; });
+  window.addEventListener('touchend', function() { scrubbing = false; });
+
+  loadLang(lang, false);
+})();
+</script>
+</body>
+</html>

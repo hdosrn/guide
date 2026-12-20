@@ -1122,12 +1122,15 @@
             var dur = audio.duration || d.scenes[i].dur;
             audio.currentTime = Math.min(offset, Math.max(0, dur - 0.1));
           } catch (err) {}
+          curTimeEl.textContent = fmt(target);
           break;
         }
         acc += d.scenes[i].dur;
       }
     } else {
-      video.currentTime = parseFloat(seekBar.value) || 0;
+      var vt = parseFloat(seekBar.value) || 0;
+      video.currentTime = vt;
+      curTimeEl.textContent = fmt(vt);
     }
     showControlsTemporarily();
   });

@@ -701,7 +701,9 @@
   seekBar.addEventListener('pointerdown', function() { scrubbing = true; });
   seekBar.addEventListener('input', function() {
     scrubbing = true;
-    video.currentTime = parseFloat(seekBar.value) || 0;
+    var v = parseFloat(seekBar.value) || 0;
+    video.currentTime = v;
+    curTimeEl.textContent = fmt(v);
     showControlsTemporarily();
   });
   seekBar.addEventListener('change', function() {

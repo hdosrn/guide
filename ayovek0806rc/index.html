@@ -711,6 +711,13 @@
   window.addEventListener('pointerup', function() { scrubbing = false; });
   window.addEventListener('touchend', function() { scrubbing = false; });
 
+  window.addEventListener('keydown', function(e) {
+    if (e.code === 'Space' || e.key === ' ') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); jumpScene(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); jumpScene(-1); }
+    else if (e.key === 'm' || e.key === 'M') { muteBtn.click(); }
+  });
+
   loadLang(lang, false);
 })();
 </script>

@@ -393,7 +393,6 @@
 
   <main class="stage" id="stage">
     <div class="floating-header" id="floatingHeader">
-      <div class="floating-title" id="floatingTitle">입원환자 AI 검사 안내</div>
       <div class="fh-right">
         <button class="floating-btn" id="langToggle" type="button">English</button>
         <button class="floating-rotate-btn" id="rotateBtn" type="button">📺 가로 크게 보기</button>
@@ -470,7 +469,6 @@
   var video = document.getElementById('video');
   var centerPlay = document.getElementById('centerPlay');
   var centerLabel = document.getElementById('centerLabel');
-  var floatingTitle = document.getElementById('floatingTitle');
   var floatingHeader = document.getElementById('floatingHeader');
   var controls = document.getElementById('controls');
   var playPauseBtn = document.getElementById('playPauseBtn');
@@ -527,7 +525,7 @@
       hideTimer = setTimeout(function() {
         controls.classList.add('fade');
         floatingHeader.classList.add('fade');
-      }, 3200);
+      }, 5000);
     }
   }
 
@@ -545,7 +543,6 @@
     document.title = d.title;
     brandTitle.textContent = d.title;
     brandBadge.textContent = d.badge;
-    floatingTitle.textContent = d.title;
     langToggle.textContent = d.langBtn;
     tabBtns.forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lang') === lang); });
     muteBtn.textContent = video.muted ? d.muted : d.sound;
